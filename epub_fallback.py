@@ -29,7 +29,7 @@ def xml_member(book, name):
     return ET.fromstring(data)
 
 
-def inventory(path, supported):
+def package_document(path):
     with zipfile.ZipFile(path) as book:
         container = xml_member(book, "META-INF/container.xml")
         packages = [
@@ -39,9 +39,16 @@ def inventory(path, supported):
         if len(packages) != 1 or not packages[0]:
             raise ValueError("exactly one package rootfile is needed")
         package = xml_member(book, packages[0])
+        if package.tag != OPF + "package":
+            raise ValueError("invalid EPUB package root")
+        return package
+
+
+def inventory(path, supported):
+    package = package_document(path)
     manifest = package.find(OPF + "manifest")
     spine = package.find(OPF + "spine")
-    if package.tag != OPF + "package" or manifest is None or spine is None:
+    if manifest is None or spine is None:
         raise ValueError("package needs a manifest and spine")
     entries = {}
     for item in manifest.findall(OPF + "item"):
